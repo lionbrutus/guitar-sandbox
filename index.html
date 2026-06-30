@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guitar Sandbox</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0d0d;
+  --surface: #1a1a1a;
+  --surface2: #242424;
+  --surface3: #2e2e2e;
+  --border: #333;
+  --text: #e8e8e8;
+  --text-dim: #888;
+  --primary: #d4a373;
+  --primary-hover: #e0b98a;
+  --primary-dim: rgba(212, 163, 115, 0.15);
+  --accent: #e94560;
+  --green: #4ade80;
+  --amber: #fbbf24;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html { font-size: 16px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app { max-width: 820px; margin: 0 auto; padding: 20px 16px 40px; }
+
+/* Header */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 0 24px;
+}
+.header h1 {
+  font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em;
+  background: linear-gradient(135deg, var(--primary), var(--amber));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.header-actions { display: flex; gap: 8px; }
+
+/* Tabs */
+.tabs {
+  display: flex; gap: 4px;
+  background: var(--surface); border-radius: var(--radius);
+  padding: 4px; margin-bottom: 24px;
+}
+.tab-btn {
+  flex: 1; padding: 10px 16px; border: none; border-radius: 8px;
+  background: transparent; color: var(--text-dim); font-size: 0.875rem;
+  font-weight: 600; cursor: pointer; transition: var(--transition);
+}
+.tab-btn:hover { color: var(--text); background: var(--surface2); }
+.tab-btn.active { background: var(--primary); color: #1a1a1a; }
+
+/* Panels */
+.panel { display: none; animation: fadeIn 0.3s ease; }
+.panel.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Cards */
+.card {
+  background: var(--surface); border-radius: var(--radius);
+  padding: 24px; margin-bottom: 16px; border: 1px solid var(--border);
+}
+.card-title {
+  font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--text-dim); margin-bottom: 16px; font-weight: 600;
+}
+
+/* BPM Display */
+.bpm-display {
+  text-align: center; padding: 24px 0 16px;
+}
+.bpm-number {
+  font-size: 4.5rem; font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1; color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.bpm-label { color: var(--text-dim); font-size: 0.875rem; margin-top: 4px; }
+
+/* Beat indicator */
+.beat-indicator {
+  display: flex; justify-content: center; align-items: center; margin: 24px 0; height: 40px;
+}
+.beat-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surface3); transition: all 0.12s ease;
+}
+.beat-dot.active {
+  background: var(--primary); transform: scale(1.5);
+  box-shadow: 0 0 18px var(--primary);
+}
+
+/* Controls */
+.controls-row {
+  display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+}
+.controls-row > * { flex: 1; min-width: 120px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 20px; border: none; border-radius: var(--radius-sm);
+  font-size: 0.875rem; font-weight: 600; cursor: pointer;
+  transition: var(--transition); white-space: nowrap;
+}
+.btn-primary { background: var(--primary); color: #1a1a1a; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-primary.playing { background: var(--accent); color: white; }
+.btn-secondary { background: var(--surface2); color: var(--text); }
+.btn-secondary:hover { background: var(--surface3); }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+.btn-icon {
+  width: 38px; height: 38px; padding: 0; border-radius: var(--radius-sm);
+  background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+  cursor: pointer; transition: var(--transition); font-size: 1.1rem;
+}
+.btn-icon:hover { background: var(--surface3); border-color: var(--primary); }
+.btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Slider */
+.slider-row {
+  display: flex; align-items: center; gap: 16px;
+}
+.slider-row input[type="range"] {
+  flex: 1; -webkit-appearance: none; appearance: none;
+  height: 4px; border-radius: 2px; background: var(--surface3);
+  outline: none;
+}
+.slider-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--primary); cursor: pointer;
+  transition: var(--transition);
+}
+.slider-row input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+.slider-row input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 18px; border-radius: 50%; background: var(--primary);
+  cursor: pointer; border: none;
+}
+.slider-value { min-width: 36px; text-align: center; font-weight: 600; color: var(--primary); font-variant-numeric: tabular-nums; }
+
+/* Number input */
+.num-input {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--surface2); border-radius: var(--radius-sm);
+  padding: 4px;
+}
+.num-input button {
+  width: 32px; height: 32px; border: none; border-radius: 6px;
+  background: transparent; color: var(--text); font-size: 1.1rem;
+  cursor: pointer; transition: var(--transition);
+}
+.num-input button:hover { background: var(--surface3); color: var(--primary); }
+.num-input input {
+  width: 64px; text-align: center; background: transparent; border: none;
+  color: var(--text); font-size: 1rem; font-weight: 600; outline: none;
+  font-variant-numeric: tabular-nums;
+}
+.num-input input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.num-input input[type="number"] { -moz-appearance: textfield; }
+
+/* Toggle */
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0;
+}
+.toggle-row label { font-size: 0.875rem; color: var(--text-dim); cursor: pointer; }
+.toggle {
+  position: relative; width: 44px; height: 24px; flex-shrink: 0;
+  background: var(--surface3); border-radius: 12px; cursor: pointer;
+  transition: var(--transition);
+}
+.toggle.active { background: var(--primary); }
+.toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%; background: white;
+  transition: var(--transition);
+}
+.toggle.active::after { transform: translateX(20px); }
+
+/* Step metronome */
+.step-controls {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  margin-top: 12px;
+}
+.step-item { display: flex; flex-direction: column; gap: 4px; }
+.step-item label { font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+.step-item input {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 12px;
+  color: var(--text); font-size: 0.875rem; outline: none; transition: var(--transition);
+}
+.step-item input:focus { border-color: var(--primary); }
+
+.step-status {
+  margin-top: 12px; padding: 10px 14px;
+  background: var(--surface2); border-radius: var(--radius-sm);
+  text-align: center; font-size: 0.875rem; color: var(--text-dim);
+  display: none;
+}
+.step-status.show { display: block; }
+.step-status strong { color: var(--primary); }
+
+/* Tap tempo */
+.tap-area {
+  margin-top: 12px; padding: 20px;
+  background: var(--surface2); border: 2px dashed var(--border);
+  border-radius: var(--radius); text-align: center; cursor: pointer;
+  transition: var(--transition); user-select: none;
+}
+.tap-area:hover { border-color: var(--primary-dim); background: var(--surface3); }
+.tap-area.tapping { border-color: var(--primary); background: var(--primary-dim); }
+.tap-area span { display: block; color: var(--text-dim); font-size: 0.875rem; }
+.tap-area .tap-bpm { color: var(--primary); font-size: 1.5rem; font-weight: 700; display: none; margin-top: 4px; }
+
+/* Timer */
+.timer-display {
+  text-align: center; padding: 24px 0 16px;
+}
+.timer-number {
+  font-size: 4rem; font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1; font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.timer-number.running { color: var(--primary); }
+.timer-number.warning { color: var(--amber); }
+.timer-number.done { color: var(--accent); animation: pulse 1s ease infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+.timer-presets {
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+  margin-bottom: 16px;
+}
+.timer-presets .btn {
+  flex: none; min-width: 0; padding: 8px 14px; font-size: 0.8rem;
+}
+.timer-presets .btn.active-preset {
+  background: var(--primary); color: #1a1a1a;
+}
+
+.timer-controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+/* Manual time input */
+.manual-time {
+  display: flex; align-items: center; gap: 8px; justify-content: center;
+  margin-bottom: 16px;
+}
+.manual-time input {
+  width: 80px; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 12px;
+  color: var(--text); font-size: 1rem; text-align: center; outline: none;
+}
+.manual-time input:focus { border-color: var(--primary); }
+.manual-time span { color: var(--text-dim); font-size: 0.875rem; }
+
+/* Logs */
+.logs-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.logs-header h2 { font-size: 1.1rem; }
+
+.chart-container {
+  position: relative; width: 100%; height: 200px; margin-bottom: 20px;
+}
+.chart-container canvas { width: 100% !important; height: 100% !important; }
+
+.log-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;
+}
+.stat-box {
+  background: var(--surface2); border-radius: var(--radius-sm);
+  padding: 14px; text-align: center;
+}
+.stat-box .stat-number { font-size: 1.5rem; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+.stat-box .stat-label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+
+.log-entries { max-height: 300px; overflow-y: auto; }
+.log-entries::-webkit-scrollbar { width: 4px; }
+.log-entries::-webkit-scrollbar-track { background: transparent; }
+.log-entries::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 2px; }
+
+.log-entry {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 12px; border-bottom: 1px solid var(--border);
+  font-size: 0.875rem; transition: var(--transition);
+}
+.log-entry:last-child { border-bottom: none; }
+.log-entry:hover { background: var(--surface2); }
+.log-entry .log-date { color: var(--text-dim); }
+.log-entry .log-duration { font-weight: 600; color: var(--primary); }
+.log-entry .log-bpm { color: var(--text-dim); font-size: 0.8rem; }
+.log-entry .log-delete {
+  background: none; border: none; color: var(--text-dim);
+  cursor: pointer; padding: 4px; opacity: 0; transition: var(--transition); font-size: 1rem;
+}
+.log-entry:hover .log-delete { opacity: 1; }
+.log-entry .log-delete:hover { color: var(--accent); }
+
+/* Empty state */
+.empty-state {
+  text-align: center; padding: 40px 20px; color: var(--text-dim);
+}
+.empty-state svg { opacity: 0.3; margin-bottom: 12px; }
+.empty-state p { font-size: 0.9rem; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  display: none; align-items: center; justify-content: center;
+  z-index: 100; backdrop-filter: blur(4px);
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--surface); border-radius: var(--radius);
+  padding: 28px; max-width: 420px; width: 90%; border: 1px solid var(--border);
+  animation: fadeIn 0.25s ease;
+}
+.modal h3 { margin-bottom: 12px; }
+.modal p { color: var(--text-dim); font-size: 0.875rem; margin-bottom: 20px; line-height: 1.6; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px);
+  background: var(--surface2); color: var(--text); padding: 12px 24px;
+  border-radius: var(--radius-sm); font-size: 0.875rem;
+  border: 1px solid var(--border); opacity: 0; transition: all 0.4s ease;
+  z-index: 200; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.success { border-color: var(--green); }
+.toast.error { border-color: var(--accent); }
+
+/* Select */
+select {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 12px;
+  color: var(--text); font-size: 0.875rem; outline: none; cursor: pointer;
+}
+select:focus { border-color: var(--primary); }
+
+/* Text input */
+.text-input {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 14px;
+  color: var(--text); font-size: 0.85rem; outline: none; width: 100%;
+  transition: var(--transition);
+}
+.text-input:focus { border-color: var(--primary); }
+
+/* Volume */
+.volume-row {
+  display: flex; align-items: center; gap: 12px;
+}
+.volume-row input[type="range"] {
+  flex: 1; -webkit-appearance: none; appearance: none;
+  height: 3px; border-radius: 2px; background: var(--surface3); outline: none;
+}
+.volume-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--primary); cursor: pointer;
+}
+.volume-row .vol-icon { color: var(--text-dim); font-size: 1rem; min-width: 20px; text-align: center; }
+
+/* Divider */
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+/* Preset export/import inline */
+.preset-actions {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;
+}
+
+/* Close warning banner */
+.close-warning {
+  display: none;
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(135deg, var(--surface2), var(--surface));
+  border-top: 1px solid var(--border);
+  padding: 14px 20px; z-index: 50;
+  align-items: center; justify-content: center; gap: 16px;
+  animation: slideUp 0.4s ease;
+}
+.close-warning.show { display: flex; flex-wrap: wrap; }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.close-warning p { font-size: 0.85rem; color: var(--text-dim); }
+.close-warning .btn { flex-shrink: 0; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .app { padding: 12px 12px 40px; }
+  .bpm-number { font-size: 3.2rem; }
+  .timer-number { font-size: 3rem; }
+  .card { padding: 16px; }
+  .log-stats { grid-template-columns: 1fr 1fr; }
+  .step-controls { grid-template-columns: 1fr; }
+  .controls-row > * { min-width: 100px; }
+}
+
+@media (max-width: 400px) {
+  .bpm-number { font-size: 2.6rem; }
+  .timer-number { font-size: 2.4rem; }
+  .header h1 { font-size: 1.2rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="header">
+    <h1>Guitar Sandbox</h1>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="metronome">Metronome</button>
+    <button class="tab-btn" data-tab="timer">Timer</button>
+    <button class="tab-btn" data-tab="logs">Logs</button>
+  </nav>
+
+  <!-- METRONOME PANEL -->
+  <section class="panel active" id="panel-metronome">
+    <div class="card">
+      <div class="bpm-display">
+        <div class="bpm-number" id="bpmDisplay">120</div>
+        <div class="bpm-label">BPM</div>
+      </div>
+
+      <div class="beat-indicator" id="beatIndicator">
+        <div class="beat-dot" id="singleBeatDot"></div>
+      </div>
+
+      <div class="slider-row" style="margin-bottom:16px">
+        <input type="range" id="bpmSlider" min="20" max="300" value="120" step="1">
+        <span class="slider-value" id="bpmSliderVal">120</span>
+      </div>
+
+      <div class="controls-row" style="margin-bottom:12px">
+        <div class="num-input">
+          <button id="bpmDec">−</button>
+          <input type="number" id="bpmInput" value="120" min="20" max="300">
+          <button id="bpmInc">+</button>
+        </div>
+        <button class="btn btn-primary" id="metronomeToggle">Start</button>
+      </div>
+
+      <hr class="divider">
+
+      <div class="toggle-row">
+        <label for="sameSoundToggle">Same sound for all beats</label>
+        <div class="toggle" id="sameSoundToggle"></div>
+      </div>
+
+      <div class="toggle-row">
+        <label for="twoFourToggle">Only beats 2 &amp; 4</label>
+        <div class="toggle" id="twoFourToggle"></div>
+      </div>
+
+      <div class="toggle-row">
+        <label for="stepToggle">Step metronome</label>
+        <div class="toggle" id="stepToggle"></div>
+      </div>
+
+      <div id="stepControls">
+        <div class="step-controls">
+          <div class="step-item">
+            <label>Increase (BPM)</label>
+            <input type="number" id="stepIncrease" value="5" min="1" max="50">
+          </div>
+          <div class="step-item">
+            <label>Every (beats)</label>
+            <input type="number" id="stepInterval" value="8" min="1" max="128">
+          </div>
+          <div class="step-item">
+            <label>Max BPM</label>
+            <input type="number" id="stepMax" value="200" min="30" max="400">
+          </div>
+        </div>
+        <div class="toggle-row" style="margin-top:8px">
+          <label for="stepWaybackToggle">Wayback (return to start BPM)</label>
+          <div class="toggle active" id="stepWaybackToggle"></div>
+        </div>
+        <div class="step-status" id="stepStatus">
+          Next step in <strong id="stepCountdown">8</strong> beats &middot; Target: <strong id="stepTarget">125</strong> BPM
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="card-title">Tap Tempo</div>
+      <div class="tap-area" id="tapArea">
+        <span>Tap here to set BPM</span>
+        <div class="tap-bpm" id="tapBpmDisplay"></div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="card-title">Volume</div>
+      <div class="volume-row">
+        <span class="vol-icon">♫</span>
+        <input type="range" id="volumeSlider" min="0" max="100" value="75">
+        <span class="slider-value" id="volumeVal">75</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Metronome Presets</div>
+      <div class="preset-actions">
+        <button class="btn btn-secondary btn-sm" id="savePresetBtn">Save preset</button>
+        <button class="btn btn-secondary btn-sm" id="exportPresetsBtn">Export presets</button>
+        <button class="btn btn-secondary btn-sm" id="importPresetsBtn">Import presets</button>
+        <input type="file" id="importPresetsInput" accept=".json" style="display:none">
+      </div>
+      <div style="margin-top:12px" id="presetsList"></div>
+    </div>
+  </section>
+
+  <!-- TIMER PANEL -->
+  <section class="panel" id="panel-timer">
+    <div class="card">
+      <div class="timer-display">
+        <div class="timer-number" id="timerDisplay">05:00</div>
+      </div>
+
+      <div class="timer-presets" id="timerPresets">
+        <button class="btn btn-secondary btn-sm active-preset" data-minutes="1">1m</button>
+        <button class="btn btn-secondary btn-sm" data-minutes="2">2m</button>
+        <button class="btn btn-secondary btn-sm" data-minutes="3">3m</button>
+        <button class="btn btn-secondary btn-sm active-preset" data-minutes="5">5m</button>
+        <button class="btn btn-secondary btn-sm" data-minutes="10">10m</button>
+        <button class="btn btn-secondary btn-sm" data-minutes="15">15m</button>
+        <button class="btn btn-secondary btn-sm" data-minutes="20">20m</button>
+        <button class="btn btn-secondary btn-sm" data-minutes="30">30m</button>
+      </div>
+
+      <div class="manual-time">
+        <span>Manual:</span>
+        <input type="number" id="manualMinutes" value="" placeholder="min" min="0" max="999">
+        <button class="btn btn-secondary btn-sm" id="setManualTime">Set</button>
+      </div>
+
+      <hr class="divider">
+
+      <div class="timer-controls">
+        <button class="btn btn-primary" id="timerToggle">Start</button>
+        <button class="btn btn-secondary" id="timerReset">Reset</button>
+      </div>
+
+      <div class="toggle-row" style="margin-top:12px">
+        <label for="autoLogToggle">Auto-log session when timer ends</label>
+        <div class="toggle active" id="autoLogToggle"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOGS PANEL -->
+  <section class="panel" id="panel-logs">
+    <div class="card">
+      <div class="logs-header">
+        <h2>Practice Logs</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-sm" id="exportLogsBtn">Export logs</button>
+          <button class="btn btn-secondary btn-sm" id="importLogsBtn">Import</button>
+          <input type="file" id="importLogsInput" accept=".json" style="display:none">
+          <button class="btn btn-secondary btn-sm" id="clearLogsBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="log-stats" id="logStats">
+        <div class="stat-box">
+          <div class="stat-number" id="statSessions">0</div>
+          <div class="stat-label">Sessions</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number" id="statTotalTime">0m</div>
+          <div class="stat-label">Total time</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number" id="statAvgBPM">0</div>
+          <div class="stat-label">Avg BPM</div>
+        </div>
+      </div>
+
+      <div class="chart-container">
+        <canvas id="chartCanvas"></canvas>
+      </div>
+
+      <div class="card-title" style="margin-bottom:8px">Recent sessions</div>
+      <div class="log-entries" id="logEntries">
+        <div class="empty-state">
+          <p>No practice sessions logged yet.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Close warning banner -->
+<div class="close-warning" id="closeWarning">
+  <p>You have unsaved logs. Download them before leaving?</p>
+  <button class="btn btn-primary btn-sm" id="downloadBeforeClose">Download logs</button>
+  <button class="btn btn-secondary btn-sm" id="dismissWarning">Dismiss</button>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">Unlock Session</h3>
+    <p id="modalBody">Coming soon</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="modalCancel">Cancel</button>
+      <button class="btn btn-primary" id="modalConfirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+// ─── Audio Engine ─────────────────────────────────────────────
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let gainNode = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new AudioCtx();
+    gainNode = audioCtx.createGain();
+    gainNode.connect(audioCtx.destination);
+    gainNode.gain.value = parseFloat(localStorage.getItem('volume') || '0.75');
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playClick(accent, time) {
+  if (!audioCtx) return;
+  const t = time || audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const env = audioCtx.createGain();
+  osc.type = accent ? 'triangle' : 'sine';
+  osc.frequency.value = accent ? 1500 : 1000;
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(gainNode.gain.value * (accent ? 0.5 : 0.35), t + 0.002);
+  env.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+  osc.connect(env);
+  env.connect(gainNode);
+  osc.start(t);
+  osc.stop(t + 0.06);
+}
+
+// ─── State ────────────────────────────────────────────────────
+const state = {
+  bpm: 120,
+  isPlaying: false,
+  sameSound: false,
+  twoFour: false,
+  stepEnabled: false,
+  stepIncrease: 5,
+  stepInterval: 8,
+  stepMax: 200,
+  stepStartBpm: 120,
+  stepWaybackEnabled: true,
+  stepBeatsLeft: 8,
+  stepTargetBpm: 120,
+  stepDirection: 1,
+};
+
+let metronomeTimer = null;
+let currentBeat = 0;
+let nextBeatTime = 0;
+let beatIntervalId = null;
+
+// ─── DOM refs ─────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+
+const bpmDisplay = $('bpmDisplay');
+const bpmSlider = $('bpmSlider');
+const bpmSliderVal = $('bpmSliderVal');
+const bpmInput = $('bpmInput');
+const bpmDec = $('bpmDec');
+const bpmInc = $('bpmInc');
+const metronomeToggle = $('metronomeToggle');
+const beatIndicator = $('beatIndicator');
+const sameSoundToggle = $('sameSoundToggle');
+const twoFourToggle = $('twoFourToggle');
+const stepToggle = $('stepToggle');
+const stepControls = $('stepControls');
+const stepIncrease = $('stepIncrease');
+const stepInterval = $('stepInterval');
+const stepMax = $('stepMax');
+const stepWaybackToggle = $('stepWaybackToggle');
+const stepStatus = $('stepStatus');
+const stepCountdown = $('stepCountdown');
+const stepTarget = $('stepTarget');
+const tapArea = $('tapArea');
+const tapBpmDisplay = $('tapBpmDisplay');
+const volumeSlider = $('volumeSlider');
+const volumeVal = $('volumeVal');
+const savePresetBtn = $('savePresetBtn');
+const exportPresetsBtn = $('exportPresetsBtn');
+const importPresetsBtn = $('importPresetsBtn');
+const importPresetsInput = $('importPresetsInput');
+const presetsList = $('presetsList');
+
+const timerDisplay = $('timerDisplay');
+const timerPresets = $('timerPresets');
+const manualMinutes = $('manualMinutes');
+const setManualTime = $('setManualTime');
+const timerToggle = $('timerToggle');
+const timerReset = $('timerReset');
+const autoLogToggle = $('autoLogToggle');
+
+const chartCanvas = $('chartCanvas');
+const logEntries = $('logEntries');
+const exportLogsBtn = $('exportLogsBtn');
+const importLogsBtn = $('importLogsBtn');
+const importLogsInput = $('importLogsInput');
+const clearLogsBtn = $('clearLogsBtn');
+const statSessions = $('statSessions');
+const statTotalTime = $('statTotalTime');
+const statAvgBPM = $('statAvgBPM');
+
+const closeWarning = $('closeWarning');
+const downloadBeforeClose = $('downloadBeforeClose');
+const dismissWarning = $('dismissWarning');
+const toast = $('toast');
+const modal = $('modal');
+const modalTitle = $('modalTitle');
+const modalBody = $('modalBody');
+const modalCancel = $('modalCancel');
+const modalConfirm = $('modalConfirm');
+
+// ─── Tabs ─────────────────────────────────────────────────────
+let currentTab = 'metronome';
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    currentTab = btn.dataset.tab;
+    document.getElementById('panel-' + currentTab).classList.add('active');
+    if (currentTab === 'logs') renderChart();
+  });
+});
+
+// ─── Toast ────────────────────────────────────────────────────
+let toastTimeout = null;
+function showToast(msg, type) {
+  toast.textContent = msg;
+  toast.className = 'toast' + (type ? ' ' + type : '');
+  clearTimeout(toastTimeout);
+  requestAnimationFrame(() => {
+    toast.classList.add('show');
+    toastTimeout = setTimeout(() => toast.classList.remove('show'), 2500);
+  });
+}
+
+// ─── Presets storage ──────────────────────────────────────────
+function getPresets() {
+  try { return JSON.parse(localStorage.getItem('metronomePresets') || '[]'); }
+  catch { return []; }
+}
+
+function savePresets(presets) {
+  localStorage.setItem('metronomePresets', JSON.stringify(presets));
+  renderPresets();
+}
+
+function renderPresets() {
+  const presets = getPresets();
+  if (!presets.length) {
+    presetsList.innerHTML = '<span style="color:var(--text-dim);font-size:0.85rem">No presets saved.</span>';
+    return;
+  }
+  presetsList.innerHTML = presets.map((p, i) =>
+    `<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.85rem">
+      <span><strong>${p.name}</strong> — ${p.bpm} BPM ${p.sameSound ? '· Same' : ''} ${p.twoFour ? '· 2&4' : ''} ${p.step ? '· Step' : ''} ${p.step && p.stepWayback ? '· Wayback' : ''} ${p.step && !p.stepWayback ? '· No-wayback' : ''}</span>
+      <button class="load-preset-btn" data-index="${i}" style="background:none;border:none;color:var(--primary);cursor:pointer;font-size:0.85rem">Load</button>
+    </div>`
+  ).join('');
+  presetsList.querySelectorAll('.load-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const presets = getPresets();
+      const p = presets[parseInt(btn.dataset.index)];
+      if (!p) return;
+      state.bpm = p.bpm;
+      updateBpmDisplay();
+      sameSoundToggle.classList.toggle('active', p.sameSound);
+      state.sameSound = p.sameSound;
+      twoFourToggle.classList.toggle('active', p.twoFour);
+      state.twoFour = p.twoFour;
+      if (p.step) {
+        stepToggle.classList.add('active');
+        state.stepEnabled = true;
+        stepIncrease.value = p.stepIncrease || 5;
+        stepInterval.value = p.stepInterval || 8;
+        stepMax.value = p.stepMax || 200;
+        state.stepIncrease = p.stepIncrease || 5;
+        state.stepInterval = p.stepInterval || 8;
+        state.stepMax = p.stepMax || 200;
+        state.stepWaybackEnabled = p.stepWayback !== undefined ? p.stepWayback : true;
+        stepWaybackToggle.classList.toggle('active', state.stepWaybackEnabled);
+        resetStepState();
+        validateStepMax();
+      }
+      showToast('Preset "' + p.name + '" loaded');
+    });
+  });
+}
+
+savePresetBtn.addEventListener('click', () => {
+  const name = prompt('Preset name:', 'My preset ' + (getPresets().length + 1));
+  if (!name) return;
+  const preset = {
+    name,
+    bpm: state.bpm,
+    sameSound: state.sameSound,
+    twoFour: state.twoFour,
+    step: state.stepEnabled,
+    stepIncrease: state.stepEnabled ? state.stepIncrease : undefined,
+    stepInterval: state.stepEnabled ? state.stepInterval : undefined,
+    stepMax: state.stepEnabled ? state.stepMax : undefined,
+    stepWayback: state.stepEnabled ? state.stepWaybackEnabled : undefined,
+  };
+  const presets = getPresets();
+  presets.push(preset);
+  savePresets(presets);
+  showToast('Preset "' + name + '" saved');
+});
+
+exportPresetsBtn.addEventListener('click', () => {
+  const presets = getPresets();
+  if (!presets.length) { showToast('No presets to export', 'error'); return; }
+  const blob = new Blob([JSON.stringify(presets, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'metronome-presets.json'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('Presets exported');
+});
+
+importPresetsBtn.addEventListener('click', () => importPresetsInput.click());
+importPresetsInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!Array.isArray(imported)) { showToast('Invalid presets file', 'error'); return; }
+      const current = getPresets();
+      const merged = current.concat(imported);
+      savePresets(merged);
+      showToast('Imported ' + imported.length + ' preset(s)');
+    } catch { showToast('Failed to parse file', 'error'); }
+  };
+  reader.readAsText(file);
+  importPresetsInput.value = '';
+});
+
+renderPresets();
+
+// ─── BPM display ──────────────────────────────────────────────
+function updateBpmDisplay() {
+  const v = state.bpm;
+  bpmDisplay.textContent = v;
+  bpmSlider.value = v;
+  bpmSliderVal.textContent = v;
+  bpmInput.value = v;
+}
+
+bpmSlider.addEventListener('input', () => {
+  state.bpm = parseInt(bpmSlider.value);
+  updateBpmDisplay();
+  resetStepState();
+  validateStepMax();
+  if (state.isPlaying) restartMetronome();
+});
+
+bpmInput.addEventListener('change', () => {
+  let v = parseInt(bpmInput.value);
+  if (isNaN(v)) v = 120;
+  v = Math.max(20, Math.min(300, v));
+  state.bpm = v;
+  updateBpmDisplay();
+  resetStepState();
+  validateStepMax();
+  if (state.isPlaying) restartMetronome();
+});
+
+bpmDec.addEventListener('click', () => {
+  state.bpm = Math.max(20, state.bpm - 1);
+  updateBpmDisplay();
+  resetStepState();
+  validateStepMax();
+  if (state.isPlaying) restartMetronome();
+});
+bpmInc.addEventListener('click', () => {
+  state.bpm = Math.min(300, state.bpm + 1);
+  updateBpmDisplay();
+  resetStepState();
+  validateStepMax();
+  if (state.isPlaying) restartMetronome();
+});
+
+// ─── Volume ───────────────────────────────────────────────────
+volumeSlider.addEventListener('input', () => {
+  const v = parseInt(volumeSlider.value) / 100;
+  volumeVal.textContent = parseInt(volumeSlider.value);
+  localStorage.setItem('volume', String(v));
+  if (gainNode) gainNode.gain.value = v;
+});
+
+// load saved volume
+const savedVol = parseFloat(localStorage.getItem('volume') || '0.75');
+volumeSlider.value = savedVol * 100;
+volumeVal.textContent = Math.round(savedVol * 100);
+if (gainNode) gainNode.gain.value = savedVol;
+
+// ─── Toggle helpers ───────────────────────────────────────────
+function setupToggle(el, stateKey) {
+  el.addEventListener('click', () => {
+    el.classList.toggle('active');
+    state[stateKey] = el.classList.contains('active');
+    if (stateKey === 'stepEnabled') {
+      stepStatus.classList.remove('show');
+      if (state.stepEnabled) {
+        state.stepIncrease = parseInt(stepIncrease.value) || 5;
+        state.stepInterval = parseInt(stepInterval.value) || 8;
+        state.stepMax = parseInt(stepMax.value) || 200;
+        resetStepState();
+        validateStepMax(); // will disable step if max <= bpm
+      }
+      if (state.isPlaying) restartMetronome();
+    }
+    if (stateKey === 'sameSound' || stateKey === 'twoFour') {
+      if (state.isPlaying) restartMetronome();
+    }
+  });
+}
+
+setupToggle(sameSoundToggle, 'sameSound');
+setupToggle(twoFourToggle, 'twoFour');
+setupToggle(stepToggle, 'stepEnabled');
+setupToggle(stepWaybackToggle, 'stepWaybackEnabled');
+setupToggle(autoLogToggle, 'autoLog');
+
+// step inputs
+stepIncrease.addEventListener('change', () => {
+  state.stepIncrease = parseInt(stepIncrease.value) || 5;
+  resetStepState();
+  if (state.isPlaying) restartMetronome();
+});
+stepInterval.addEventListener('change', () => {
+  state.stepInterval = parseInt(stepInterval.value) || 8;
+  resetStepState();
+  if (state.isPlaying) restartMetronome();
+});
+stepMax.addEventListener('change', () => {
+  state.stepMax = parseInt(stepMax.value) || 200;
+  resetStepState();
+  validateStepMax();
+  if (state.isPlaying) restartMetronome();
+});
+
+function disableStep() {
+  state.stepEnabled = false;
+  stepToggle.classList.remove('active');
+  stepStatus.classList.remove('show');
+}
+
+function validateStepMax() {
+  if (state.stepEnabled && state.stepMax <= state.bpm) {
+    disableStep();
+    showToast('Max BPM must be higher than current BPM — step disabled');
+  }
+}
+
+function resetStepState() {
+  state.stepStartBpm = state.bpm;
+  state.stepBeatsLeft = state.stepInterval;
+  state.stepTargetBpm = state.bpm;
+  state.stepDirection = 1;
+  stepStatus.classList.remove('show');
+}
+
+// ─── Metronome engine ─────────────────────────────────────────
+function getBeatsPerMeasure() {
+  return state.twoFour ? 4 : 4; // we keep 4 visual beats, just mute 1&3 in twoFour mode
+}
+
+function scheduleBeat(time) {
+  if (!audioCtx) return;
+  currentBeat = (currentBeat % 4) + 1;
+
+  // Step metronome logic — runs on every beat (including silent ones in 2&4 mode)
+  if (state.stepEnabled && state.isPlaying) {
+    state.stepBeatsLeft--;
+    if (state.stepBeatsLeft <= 0) {
+      state.stepBeatsLeft = state.stepInterval;
+      if (state.stepDirection === 1) {
+        const newBpm = state.stepTargetBpm + state.stepIncrease;
+        if (newBpm >= state.stepMax) {
+          state.stepTargetBpm = state.stepMax;
+          if (state.stepWaybackEnabled) state.stepDirection = -1;
+        } else {
+          state.stepTargetBpm = newBpm;
+        }
+      } else {
+        const newBpm = state.stepTargetBpm - state.stepIncrease;
+        if (newBpm <= state.stepStartBpm) {
+          state.stepTargetBpm = state.stepStartBpm;
+          state.stepDirection = 1;
+        } else {
+          state.stepTargetBpm = newBpm;
+        }
+      }
+      state.stepTargetBpm = Math.max(20, Math.min(300, state.stepTargetBpm));
+      state.bpm = state.stepTargetBpm;
+      updateBpmDisplay();
+    }
+  }
+
+  updateBeatDots(currentBeat);
+
+  const shouldPlay = state.twoFour ? (currentBeat === 2 || currentBeat === 4) : true;
+  if (shouldPlay) {
+    if (state.sameSound || state.twoFour) {
+      playClick(false, time);
+    } else {
+      playClick(currentBeat === 1, time);
+    }
+  }
+
+  updateStepStatus();
+}
+
+function updateStepStatus() {
+  if (!state.stepEnabled) { stepStatus.classList.remove('show'); return; }
+  stepStatus.classList.add('show');
+  stepCountdown.textContent = state.stepBeatsLeft;
+  stepTarget.textContent = state.stepTargetBpm;
+}
+
+function updateBeatDots(beat) {
+  const dot = document.getElementById('singleBeatDot');
+  dot.classList.add('active');
+  if (dot._flashTimer) clearTimeout(dot._flashTimer);
+  dot._flashTimer = setTimeout(() => dot.classList.remove('active'), 80);
+}
+
+function scheduleNextBeat() {
+  if (!state.isPlaying) return;
+  while (nextBeatTime < audioCtx.currentTime + 0.1) {
+    const interval = 60 / state.bpm;
+    scheduleBeat(nextBeatTime);
+    nextBeatTime += interval;
+  }
+  metronomeTimer = requestAnimationFrame(scheduleNextBeat);
+}
+
+function startMetronome() {
+  initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  currentBeat = 0;
+  nextBeatTime = audioCtx.currentTime + 0.05;
+  state.isPlaying = true;
+  metronomeToggle.textContent = 'Stop';
+  metronomeToggle.classList.add('playing');
+  // if step is enabled, initialize step state from current bpm
+  if (state.stepEnabled) {
+    resetStepState();
+    state.stepTargetBpm = state.bpm;
+  }
+  updateStepStatus();
+  scheduleNextBeat();
+}
+
+function stopMetronome() {
+  state.isPlaying = false;
+  if (metronomeTimer) cancelAnimationFrame(metronomeTimer);
+  metronomeTimer = null;
+  metronomeToggle.textContent = 'Start';
+  metronomeToggle.classList.remove('playing');
+  document.getElementById('singleBeatDot').classList.remove('active');
+  stepStatus.classList.remove('show');
+}
+
+function restartMetronome() {
+  if (!state.isPlaying) return;
+  stopMetronome();
+  startMetronome();
+}
+
+metronomeToggle.addEventListener('click', () => {
+  if (state.isPlaying) { stopMetronome(); }
+  else { startMetronome(); }
+});
+
+// ─── Tap tempo ────────────────────────────────────────────────
+let tapTimes = [];
+let tapTimeoutId = null;
+
+tapArea.addEventListener('click', () => {
+  const now = performance.now();
+  if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) {
+    tapTimes = [];
+  }
+  tapTimes.push(now);
+  if (tapTimes.length > 8) tapTimes.shift();
+  tapArea.classList.add('tapping');
+  clearTimeout(tapTimeoutId);
+  tapTimeoutId = setTimeout(() => tapArea.classList.remove('tapping'), 300);
+
+  if (tapTimes.length >= 2) {
+    const intervals = [];
+    for (let i = 1; i < tapTimes.length; i++) {
+      intervals.push(tapTimes[i] - tapTimes[i - 1]);
+    }
+    const avg = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+    const bpm = Math.round(60000 / avg);
+    if (bpm >= 20 && bpm <= 300) {
+      state.bpm = bpm;
+      updateBpmDisplay();
+      tapBpmDisplay.textContent = bpm + ' BPM';
+      tapBpmDisplay.style.display = 'block';
+      resetStepState();
+      validateStepMax();
+      if (state.isPlaying) restartMetronome();
+    }
+  }
+});
+
+// ─── Logs ─────────────────────────────────────────────────────
+let logs = [];
+
+function loadLogs() {
+  try {
+    const data = localStorage.getItem('practiceLogs');
+    logs = data ? JSON.parse(data) : [];
+  } catch { logs = []; }
+}
+
+function saveLogs() {
+  localStorage.setItem('practiceLogs', JSON.stringify(logs));
+  updateLogStats();
+  renderLogs();
+  renderChart();
+  showCloseWarningIfNeeded();
+}
+
+function addLog(durationMinutes, bpm) {
+  logs.push({
+    date: new Date().toISOString(),
+    duration: durationMinutes,
+    bpm: bpm || 0,
+  });
+  saveLogs();
+}
+
+function deleteLog(index) {
+  logs.splice(index, 1);
+  saveLogs();
+}
+
+function updateLogStats() {
+  const total = logs.length;
+  const totalMinutes = logs.reduce((s, l) => s + l.duration, 0);
+  const sessionsWithBpm = logs.filter(l => l.bpm > 0);
+  const avgBpm = sessionsWithBpm.length
+    ? Math.round(sessionsWithBpm.reduce((s, l) => s + l.bpm, 0) / sessionsWithBpm.length)
+    : 0;
+  statSessions.textContent = total;
+  statTotalTime.textContent = totalMinutes + 'm';
+  statAvgBPM.textContent = avgBpm;
+}
+
+function renderLogs() {
+  if (!logs.length) {
+    logEntries.innerHTML = '<div class="empty-state"><p>No practice sessions logged yet.</p></div>';
+    return;
+  }
+  const sorted = [...logs].reverse();
+  logEntries.innerHTML = sorted.map((l, i) => {
+    const idx = logs.length - 1 - i;
+    const d = new Date(l.date);
+    const dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const timeStr = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    return `<div class="log-entry">
+      <div>
+        <div class="log-date">${dateStr} ${timeStr}</div>
+        ${l.bpm ? '<div class="log-bpm">' + l.bpm + ' BPM</div>' : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="log-duration">${l.duration}m</span>
+        <button class="log-delete" data-index="${idx}">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+  logEntries.querySelectorAll('.log-delete').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (confirm('Delete this log entry?')) deleteLog(parseInt(btn.dataset.index));
+    });
+  });
+}
+
+// ─── Chart ────────────────────────────────────────────────────
+function renderChart() {
+  const ctx = chartCanvas.getContext('2d');
+  const rect = chartCanvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  chartCanvas.width = rect.width * dpr;
+  chartCanvas.height = rect.height * dpr;
+  chartCanvas.style.width = rect.width + 'px';
+  chartCanvas.style.height = rect.height + 'px';
+  ctx.scale(dpr, dpr);
+  const w = rect.width;
+  const h = rect.height;
+
+  ctx.clearRect(0, 0, w, h);
+
+  if (!logs.length) {
+    ctx.fillStyle = '#555';
+    ctx.font = '13px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('No data yet — start practicing!', w / 2, h / 2);
+    return;
+  }
+
+  // Aggregate by day
+  const dayMap = {};
+  logs.forEach(l => {
+    const key = new Date(l.date).toLocaleDateString();
+    dayMap[key] = (dayMap[key] || 0) + l.duration;
+  });
+  const days = Object.keys(dayMap).sort();
+  const values = days.map(d => dayMap[d]);
+
+  const maxVal = Math.max(...values, 1);
+  const padding = { top: 8, bottom: 24, left: 0, right: 0 };
+  const chartW = w - padding.left - padding.right;
+  const chartH = h - padding.top - padding.bottom;
+  const barW = Math.min(24, chartW / days.length * 0.7);
+  const gap = chartW / days.length;
+
+  // Grid lines
+  ctx.strokeStyle = '#222';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padding.top + (chartH / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(padding.left, y);
+    ctx.lineTo(w - padding.right, y);
+    ctx.stroke();
+    ctx.fillStyle = '#555';
+    ctx.font = '9px -apple-system, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(maxVal - (maxVal / 4) * i) + 'm', padding.left + 30, y + 3);
+  }
+
+  // Bars
+  values.forEach((v, i) => {
+    const x = padding.left + gap * i + (gap - barW) / 2;
+    const barH = (v / maxVal) * chartH;
+    const y = padding.top + chartH - barH;
+
+    const grad = ctx.createLinearGradient(0, y, 0, padding.top + chartH);
+    grad.addColorStop(0, '#d4a373');
+    grad.addColorStop(1, 'rgba(212, 163, 115, 0.3)');
+    ctx.fillStyle = grad;
+
+    ctx.beginPath();
+    const r = 3;
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + barW - r, y);
+    ctx.quadraticCurveTo(x + barW, y, x + barW, y + r);
+    ctx.lineTo(x + barW, padding.top + chartH);
+    ctx.lineTo(x, padding.top + chartH);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.fill();
+
+    // Day label
+    ctx.fillStyle = '#666';
+    ctx.font = '9px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    const label = days[i];
+    const short = new Date(label).toLocaleDateString(undefined, { weekday: 'short' });
+    ctx.fillText(short, x + barW / 2, h - 4);
+  });
+}
+
+// ─── Logs export/import ───────────────────────────────────────
+exportLogsBtn.addEventListener('click', () => {
+  if (!logs.length) { showToast('No logs to export', 'error'); return; }
+  const presets = getPresets();
+  const exportData = { logs, metronomePresets: presets, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'guitar-sandbox-logs.json'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('Logs exported');
+  closeWarning.classList.remove('show');
+});
+
+importLogsBtn.addEventListener('click', () => importLogsInput.click());
+importLogsInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.logs && Array.isArray(data.logs)) {
+        logs = data.logs;
+        saveLogs();
+        showToast('Imported ' + logs.length + ' log entries');
+      } else {
+        showToast('Invalid log file', 'error');
+      }
+      if (data.metronomePresets && Array.isArray(data.metronomePresets)) {
+        savePresets(data.metronomePresets);
+        showToast('Also imported ' + data.metronomePresets.length + ' preset(s)');
+      }
+    } catch { showToast('Failed to parse file', 'error'); }
+  };
+  reader.readAsText(file);
+  importLogsInput.value = '';
+});
+
+clearLogsBtn.addEventListener('click', () => {
+  if (!logs.length) return;
+  modalTitle.textContent = 'Clear all logs?';
+  modalBody.textContent = 'This will permanently delete all ' + logs.length + ' log entries. Export them first if you want to keep a backup.';
+  modal.classList.add('show');
+  modalConfirm.onclick = () => {
+    logs = [];
+    saveLogs();
+    showToast('Logs cleared');
+    modal.classList.remove('show');
+  };
+});
+
+// Modal cancel
+modalCancel.addEventListener('click', () => modal.classList.remove('show'));
+
+// ─── Close warning ────────────────────────────────────────────
+function showCloseWarningIfNeeded() {
+  if (logs.length > 0) {
+    closeWarning.classList.add('show');
+  } else {
+    closeWarning.classList.remove('show');
+  }
+}
+
+downloadBeforeClose.addEventListener('click', () => {
+  exportLogsBtn.click();
+});
+
+dismissWarning.addEventListener('click', () => {
+  closeWarning.classList.remove('show');
+});
+
+// Detect page close
+window.addEventListener('beforeunload', (e) => {
+  if (logs.length > 0) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+// ─── Timer ─────────────────────────────────────────────────────
+let timerState = {
+  totalSeconds: 300,
+  remainingSeconds: 300,
+  isRunning: false,
+  isDone: false,
+  currentPreset: 5,
+};
+let timerInterval = null;
+
+function formatTime(secs) {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function updateTimerDisplay() {
+  timerDisplay.textContent = formatTime(timerState.remainingSeconds);
+  timerDisplay.className = 'timer-number';
+  if (timerState.isDone) timerDisplay.classList.add('done');
+  else if (timerState.isRunning) timerDisplay.classList.add('running');
+  else if (timerState.remainingSeconds <= 10 && timerState.remainingSeconds > 0) timerDisplay.classList.add('warning');
+}
+
+function setTimer(seconds) {
+  timerState.totalSeconds = seconds;
+  timerState.remainingSeconds = seconds;
+  timerState.isDone = false;
+  if (timerState.isRunning) stopTimer();
+  updateTimerDisplay();
+  // update preset highlighting
+  const mins = Math.round(seconds / 60);
+  timerPresets.querySelectorAll('.btn').forEach(b => {
+    b.classList.toggle('active-preset', parseInt(b.dataset.minutes) === mins);
+  });
+  timerState.currentPreset = mins;
+}
+
+function startTimer() {
+  if (timerState.isDone) return;
+  timerState.isRunning = true;
+  timerToggle.textContent = 'Pause';
+  timerToggle.classList.add('playing');
+  timerInterval = setInterval(() => {
+    timerState.remainingSeconds--;
+    if (timerState.remainingSeconds <= 0) {
+      timerState.remainingSeconds = 0;
+      timerState.isDone = true;
+      timerState.isRunning = false;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerToggle.textContent = 'Done';
+      timerToggle.classList.remove('playing');
+      updateTimerDisplay();
+      // auto-log
+      if (autoLogToggle.classList.contains('active')) {
+        const minutes = timerState.totalSeconds / 60;
+        addLog(minutes, state.bpm);
+        showToast('Session logged: ' + Math.round(minutes) + ' minutes');
+      }
+      return;
+    }
+    updateTimerDisplay();
+  }, 1000);
+  updateTimerDisplay();
+}
+
+function stopTimer() {
+  timerState.isRunning = false;
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  timerToggle.textContent = 'Start';
+  timerToggle.classList.remove('playing');
+  updateTimerDisplay();
+}
+
+function resetTimer() {
+  stopTimer();
+  timerState.remainingSeconds = timerState.totalSeconds;
+  timerState.isDone = false;
+  updateTimerDisplay();
+}
+
+timerToggle.addEventListener('click', () => {
+  if (timerState.isDone) {
+    resetTimer();
+    return;
+  }
+  if (timerState.isRunning) { stopTimer(); }
+  else { startTimer(); }
+});
+
+timerReset.addEventListener('click', resetTimer);
+
+// Timer presets
+timerPresets.querySelectorAll('.btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const mins = parseInt(btn.dataset.minutes);
+    setTimer(mins * 60);
+  });
+});
+
+setManualTime.addEventListener('click', () => {
+  const val = parseInt(manualMinutes.value);
+  if (isNaN(val) || val < 0) { showToast('Enter a valid number of minutes', 'error'); return; }
+  const secs = Math.max(60, val * 60);
+  setTimer(secs);
+  timerPresets.querySelectorAll('.btn').forEach(b => b.classList.remove('active-preset'));
+  manualMinutes.value = '';
+});
+
+manualMinutes.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') setManualTime.click();
+});
+
+// ─── Initialization ───────────────────────────────────────────
+loadLogs();
+updateLogStats();
+renderLogs();
+renderChart();
+showCloseWarningIfNeeded();
+setTimer(5 * 60);
+
+// Resize chart
+let resizeTimeout;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(() => {
+    if (currentTab === 'logs') renderChart();
+  }, 300);
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === ' ' || e.key === 'Space') {
+    e.preventDefault();
+    if (currentTab === 'metronome') metronomeToggle.click();
+    else if (currentTab === 'timer') timerToggle.click();
+  }
+});
+
+console.log('Guitar Sandbox loaded. Happy practicing!');
+})();
+</script>
+</body>
+</html>
